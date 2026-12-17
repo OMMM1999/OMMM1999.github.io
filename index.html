@@ -835,5 +835,42 @@ updateHeaderState();
   if(choice==='accepted')enable();else{disable();banner.hidden=choice==='rejected';}
 })();
 </script>
+<!-- OMMM consent-aware section and interaction analytics -->
+<script>
+(function(){
+  const id='G-4S1XFZ5XM8';
+  const names=['home','about','services','industries','portfolio','contact'];
+  const sections=names.map(n=>document.getElementById(n)).filter(Boolean);
+  const serviceKeys=['rebar_2d','rebar_3d_bim','rebar_installation','estimation_qs','engineering_design','post_tension','unbonded_pt','manpower','it_services'];
+  let last=null, timer;
+  function allowed(){return typeof window.gtag==='function' && window['ga-disable-'+id]===false;}
+  function send(name,params){if(allowed())window.gtag('event',name,Object.assign({send_to:id},params||{}));}
+  function section(){
+    if(!allowed()||document.hidden)return;
+    const y=Math.min(window.innerHeight-1,Math.max(90,window.innerHeight*0.4));
+    const current=sections.find(el=>{const r=el.getBoundingClientRect();return r.top<=y&&r.bottom>y;});
+    if(current&&current.id!==last){last=current.id;send(last+'_view',{section_name:last});}
+  }
+  function schedule(){clearTimeout(timer);timer=setTimeout(section,350);}
+  window.addEventListener('scroll',schedule,{passive:true});
+  window.addEventListener('resize',schedule);
+  document.addEventListener('visibilitychange',schedule);
+  document.getElementById('ommm-cookie-accept').addEventListener('click',schedule);
+  document.getElementById('ommm-cookie-reject').addEventListener('click',()=>{last=null;clearTimeout(timer);});
+  document.addEventListener('click',function(e){
+    const target=e.target instanceof Element?e.target:null;if(!target)return;
+    const card=target.closest('.svc-card');
+    if(card){const key=serviceKeys[Number(card.dataset.service)];if(key)send('service_detail_view',{service_name:key});}
+    const a=target.closest('a');if(!a)return;
+    const href=a.getAttribute('href')||'';
+    if(href.startsWith('mailto:'))send('email_click');
+    else if(href.startsWith('tel:'))send('phone_click');
+    else if(a.classList.contains('hero-quote')||a.matches('.cta a,.footer-bottom .back-link'))send('quote_click');
+    else if(/^https:\/\/(www\.)?(linkedin\.com|instagram\.com|github\.com)\//i.test(href))send('social_click',{platform:new URL(href).hostname.replace(/^www\./,'')});
+  },true);
+  document.getElementById('quoteForm').addEventListener('submit',function(){send('inquiry_email_open');},true);
+  schedule();
+})();
+</script>
 </body>
 </html>
